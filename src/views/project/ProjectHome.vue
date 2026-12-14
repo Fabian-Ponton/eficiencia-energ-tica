@@ -28,6 +28,9 @@ import { summarizeSafety } from '@/domain/safety';
 import type { EndUseCategory } from '@/domain/types';
 import { auditAlert } from '@/domain/upmeReport';
 import { ALL_STEPS, STAGES } from '@/navigation';
+import { buildAuditModel } from '@/reports/model';
+import { loadReportData } from '@/reports/data';
+import { qualityCounts, reviewQuality, type QualityLevel } from '@/reports/quality';
 import { formatDate } from '@/utils/dates';
 import { formatMillionsCop, formatNumber, formatPercent } from '@/utils/format';
 import { deliverFile } from '@/utils/share';
@@ -40,6 +43,19 @@ const bills = useLiveQuery(() => db.bills.where('projectId').equals(projectId.va
 const equipment = useLiveQuery(() => db.equipment.where('projectId').equals(projectId.value).filter((e) => isActive(e) && isElectric(e)).toArray(), [projectId], []);
 const photos = useLiveQuery(() => db.photos.where('projectId').equals(projectId.value).filter(isActive).reverse().sortBy('takenAt'), [projectId], []);
 const settings = useLiveQuery(() => db.settings.get('app'), [], undefined);
+// Revisión del trabajo: avisos sobre la auditoría, no sobre la instalación. Se recalculan solos
+// mientras el auditor registra en sitio, para que corrija antes de salir del lugar.
+const review = useLiveQuery(
+  async () => reviewQuality(buildAuditModel(await loadReportData(db, projectId.value))),
+  [projectId],
+  [],
+);
+const reviewCounts = computed(() => qualityCounts(review.value ?? []));
+const REVIEW_STYLE: Record<QualityLevel, { tone: string; label: string }> = {
+  bloqueante: { tone: 'critical', label: 'Corregir' },
+  revisar: { tone: 'warning', label: 'Revisar' },
+  sugerencia: { tone: 'info', label: 'Sugerencia' },
+};
 const pgeeRecords = useLiveQuery(() => db.pgee.where('projectId').equals(projectId.value).filter(isActive).toArray(), [projectId], []);
 const measures = useLiveQuery(() => db.measures.where('projectId').equals(projectId.value).filter(isActive).toArray(), [projectId], []);
 const tasks = useLiveQuery(() => db.tasks.where('projectId').equals(projectId.value).filter(isActive).toArray(), [projectId], []);
@@ -187,6 +203,28 @@ async function downloadBackup() {
         </template>
         <span v-else class="delta">Aún no hay facturas ni equipos registrados.</span>
       </div>
+    </section>
+
+    <section v-if="review?.length" class="card revision">
+      <div class="encabezado">
+        <h2>Revisión del trabajo</h2>
+        <span class="eyebrow">
+          sobre la auditoría, no sobre la instalación
+          <template v-if="reviewCounts.bloqueante"> · {{ reviewCounts.bloqueante }} por corregir</template>
+        </span>
+      </div>
+      <ul class="avisos">
+        <li v-for="a in review" :key="a.id" class="aviso" :class="a.level">
+          <span class="aviso-marca" :class="REVIEW_STYLE[a.level].tone">{{ REVIEW_STYLE[a.level].label }}</span>
+          <span class="aviso-texto">
+            <strong>{{ a.title }}</strong>
+            <span>{{ a.detail }}</span>
+            <span class="aviso-accion">{{ a.action }}</span>
+            <span v-if="a.basis" class="aviso-base">{{ a.basis }}</span>
+          </span>
+          <RouterLink :to="{ name: a.step, params: { projectId } }" class="aviso-ir">Ir</RouterLink>
+        </li>
+      </ul>
     </section>
 
     <div class="rejilla">
@@ -754,6 +792,9 @@ h1 {
     border-radius: 12px;
   }
   /* La gráfica ocupa dos filas a la derecha; «Siguiente paso» y los usos finales se apilan a la izquierda */
+  .revision {
+    margin: 0;
+  }
   .rejilla {
     grid-template-areas:
       'kpi kpi'
@@ -807,5 +848,79 @@ h1 {
   .mosaico {
     grid-template-columns: repeat(8, minmax(0, 1fr));
   }
+}
+
+/* Revisión del trabajo: avisos de calidad de la auditoría */
+.revision {
+  margin: 0 16px;
+  padding: 14px 16px;
+}
+.revision .avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aviso {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 11px 2px;
+  border-top: 1px solid var(--linea, #26324a);
+}
+.aviso:first-child {
+  border-top: 0;
+}
+.aviso-marca {
+  flex-shrink: 0;
+  width: 86px;
+  padding: 3px 0;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.aviso-marca.critical {
+  color: var(--p-red-400);
+  background: color-mix(in srgb, var(--p-red-500) 14%, transparent);
+}
+.aviso-marca.warning {
+  color: var(--p-amber-400);
+  background: color-mix(in srgb, var(--p-amber-500) 14%, transparent);
+}
+.aviso-marca.info {
+  color: var(--p-sky-400);
+  background: color-mix(in srgb, var(--p-sky-500) 14%, transparent);
+}
+.aviso-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.aviso-accion {
+  color: var(--texto-suave, #a9b2c6);
+}
+.aviso-base {
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  color: var(--texto-tenue, #7f8798);
+  text-transform: uppercase;
+}
+.aviso-ir {
+  flex-shrink: 0;
+  align-self: center;
+  padding: 5px 12px;
+  border: 1px solid var(--linea, #26324a);
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
 }
 </style>

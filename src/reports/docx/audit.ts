@@ -9,6 +9,7 @@ import { FINDING_STATUS_LABEL, findingTopicLabel, ruleIdOf, SEVERITY_LABEL } fro
 import { derivePower } from '@/domain/measurements';
 import type { EndUseCategory, Finding, Photo, Severity } from '@/domain/types';
 import { formatDate, formatDateTime, periodLabel, periodLabelLong } from '@/utils/dates';
+import { SIZING_DEFAULTS } from '@/domain/sizing';
 import { formatCop, formatMillionsCop, formatNumber, formatPercent } from '@/utils/format';
 import { characterizationFacts, characterizationNotes } from '../characterization';
 import { art4Input, labInventory, regimeSummary } from '../auditParts';
@@ -256,7 +257,12 @@ export function buildAuditDocument(m: AuditModel, figures: readonly ReportFigure
         ? 'Línea base de consumo energético con el método de la Res. UPME 016 de 2024 (promedio del mismo mes, banda de ±10 % o de dos desviaciones estándar con diez o más datos del mes, y mejor desempeño); la regresión de la ISO 50006 con los criterios de ASHRAE Guideline 14 queda como complemento. Los ahorros se verificarán con el protocolo IPMVP.'
         : 'Línea base por regresión con variables relevantes (ISO 50006) y criterios de ASHRAE Guideline 14; los ahorros se verificarán con el protocolo IPMVP.',
     ),
-    bullet('Carga térmica simplificada y método de los lúmenes para verificar la climatización y la iluminación de cada espacio.'),
+    bullet(
+      'Verificación de la iluminación frente al RETILAP (Res. MME 40286 de 2026, libro 3): la iluminancia medida en campo contra la exigida para cada uso, y el valor de eficiencia energética (VEEI) de la instalación.',
+    ),
+    bullet(
+      `Carga de cada elemento del sistema eléctrico frente a su capacidad nominal, con un factor de demanda del ${formatPercent(m.params.demandFactor, 0)}${m.params.demandFactor === SIZING_DEFAULTS.demandFactor ? ' (valor de referencia)' : ', ajustado para esta instalación'}, y el criterio del 80 % de carga continua sobre las protecciones.`,
+    ),
     ...(m.data.measures.length ? [bullet('Evaluación económica de cada medida de ahorro: retorno simple, valor presente neto y tasa interna de retorno.')] : []),
     para('Referentes normativos:', { spacing: { before: 120, after: 60 } }),
     bullet(`Resolución MME 40412 de 2024: aspectos mínimos de la auditoría (artículo 4) y del auditor (artículo 6); su verificación está en el ${annexRef('anexo-art4')}.`),

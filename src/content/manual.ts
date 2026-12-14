@@ -36,6 +36,7 @@ export const MANUAL_HIGHLIGHTS: { title: string; text: string }[] = [
   { title: 'Funciona sin internet', text: 'Solo necesitas conexión la primera vez. En la planta o en el sótano sigue registrando y calculando igual.' },
   { title: 'Todo queda en tu equipo', text: 'Los datos y las fotos se guardan en el celular o el PC donde trabajas. PONTIA no los envía a ningún lado.' },
   { title: 'Toda la auditoría en un sitio', text: 'Todas las pantallas van encadenadas: lo que registras en campo alimenta el análisis, el plan y el informe.' },
+  { title: 'Te avisa si algo va mal', text: 'La «Revisión del trabajo» no mira la instalación: te mira a ti. Se rehace sola mientras registras y te advierte en sitio si el censo no concilia con las facturas, si un ahorro es imposible, si falta la foto de un hallazgo o si la medición no cubre una semana. Esos avisos son tuyos y no salen en ningún informe del cliente.' },
   { title: 'Entrega lista para el cliente', text: 'Informe de auditoría, PGEE y plan de implementación en Word, además de CSV, Excel y las gráficas en PNG.' },
 ];
 
@@ -154,6 +155,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
           { label: 'Tableros y circuitos: protección principal (A), tensión y fases', need: 'recomendado', source: 'Placa del breaker principal. Con ella se revisa el criterio del 80 % de la protección.' },
           { label: 'Acometida: conductor, capacidad de corriente (A) y longitud', need: 'opcional', source: 'Calibre del cable y su ampacidad de tabla.' },
           { label: 'Número del medidor y ubicación', need: 'opcional', source: 'Factura y sitio de instalación.' },
+          { label: 'Factor de demanda (diversidad)', need: 'recomendado', source: 'Con cuánta de su carga instalada trabaja a la vez cada tablero. Viene en 60 %, propio de oficinas y aulas; una planta que produce de corrido se acerca al 90 %. Si lo deja bajo en una instalación continua, un tablero sobrecargado puede pasar inadvertido. El valor que uses queda escrito en la metodología del informe.' },
         ],
         result: 'Diagrama unifilar, porcentaje de carga del transformador, corriente de cada tablero frente a su protección y desbalance entre fases.',
       },

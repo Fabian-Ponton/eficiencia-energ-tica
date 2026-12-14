@@ -222,6 +222,11 @@ describe('informe de auditoría con la estructura del art. 4', () => {
     expect(text).toContain('Indicadores de desempeño energético de cada laboratorio.');
     expect(text).toContain('KWH/HORA DE USO');
     expect(text).toContain('8.2 Regímenes de uso y cargas continuas');
+    // La metodología deja por escrito el factor de demanda usado: la decisión queda trazable
+    expect(text).toContain('factor de demanda del 60 % (valor de referencia)');
+    expect(text).toContain('Verificación de la iluminación frente al RETILAP');
+    // Y ya no promete lo que la aplicación dejó de hacer
+    expect(text).not.toContain('método de los lúmenes');
     expect(text).toContain('6 equipos funcionan las 24 horas, con 3,4 kW instalados: 7,9 % del consumo estimado.');
     expect(text).toContain('2 unidades no pueden apagarse y se excluyen de las medidas de apagado');
     expect(text).toContain('Equipos eléctricos según su régimen de uso.');

@@ -3,10 +3,11 @@ import { IconCamera, IconPlug, IconPlus } from '@tabler/icons-vue';
 import { useMediaQuery } from '@vueuse/core';
 import Button from 'primevue/button';
 import { useConfirm } from 'primevue/useconfirm';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
 import ElectricalIcon from '@/components/icons/ElectricalIcon.vue';
 import FormSheet from '@/components/ui/FormSheet.vue';
+import NumberInput from '@/components/ui/NumberInput.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import { useCurrentProject } from '@/composables/useCurrentProject';
 import { useFabAction } from '@/composables/useFab';
@@ -14,19 +15,44 @@ import { usePhotoCounts, useProjectRecords } from '@/composables/useProjectRecor
 import { isElectric } from '@/domain/carriers';
 import { useQuickAdd } from '@/composables/useQuickAdd';
 import { useRecordEditor } from '@/composables/useRecordEditor';
+import { updateProject } from '@/db/projects';
+import { getDb } from '@/db/schema';
 import { electricalKindOf } from '@/domain/catalogs';
 import { canHaveChildren, descendantIds, electricalRows, KIND_ORDER, suggestedChildKind } from '@/domain/electrical';
+import { SIZING_DEFAULTS } from '@/domain/sizing';
 import type { ElectricalKind, ElectricalNode } from '@/domain/types';
 import { formatNumber } from '@/utils/format';
 import { incrementCode } from '@/utils/text';
 import ElectricalForm from './ElectricalForm.vue';
 
-const { projectId } = useCurrentProject();
+const { projectId, project } = useCurrentProject();
 const confirm = useConfirm();
 const desktop = useMediaQuery('(min-width: 1024px)');
 const { rows: nodes, ready } = useProjectRecords('electrical');
 const { rows: equipment } = useProjectRecords('equipment', undefined, isElectric);
 const photoCounts = usePhotoCounts('electrico');
+
+const db = getDb();
+// Factor de demanda (diversidad): reparte la carga entre tableros y, cuando no hay medición,
+// estima la demanda sobre la carga instalada. Varía con el régimen de la planta, así que es del proyecto.
+const demandPercent = ref<number | undefined>();
+watch(
+  project,
+  (p) => {
+    if (p && demandPercent.value === undefined) demandPercent.value = Math.round((p.sizing?.demandFactor ?? SIZING_DEFAULTS.demandFactor) * 100);
+  },
+  { immediate: true },
+);
+const demandDefault = Math.round(SIZING_DEFAULTS.demandFactor * 100);
+const demandChanged = computed(() => demandPercent.value !== undefined && demandPercent.value !== demandDefault);
+let demandTimer: ReturnType<typeof setTimeout> | undefined;
+watch(demandPercent, (value) => {
+  if (value === undefined || !project.value) return;
+  clearTimeout(demandTimer);
+  demandTimer = setTimeout(() => {
+    void updateProject(db, projectId.value, { sizing: { ...project.value?.sizing, demandFactor: value / 100 } });
+  }, 500);
+});
 
 const rows = computed(() => electricalRows(nodes.value));
 const kindCounts = computed(() => {
@@ -122,6 +148,20 @@ useQuickAdd(() => addUnder());
           <span class="mono etapa-conteo">{{ kindCounts.get(kind) ?? 0 }}</span>
         </span>
       </template>
+    </section>
+
+    <section v-if="rows.length" class="card diversidad">
+      <label class="campo-diversidad">
+        <span class="etiqueta">Factor de demanda (diversidad)</span>
+        <NumberInput v-model="demandPercent" :decimals="0" :min="10" :max="100" suffix="%" />
+      </label>
+      <p class="ayuda-diversidad">
+        Con cuánta de su carga instalada trabaja a la vez cada tablero. Con él se reparte la carga en el árbol y, cuando un
+        tramo no tiene medición, se estima su demanda. Un edificio de oficinas o aulas ronda el {{ demandDefault }} %; una planta
+        que produce de corrido se acerca al 90 %. Si lo deja bajo en una instalación que trabaja continuo, un tablero
+        sobrecargado puede pasar inadvertido.
+        <span v-if="demandChanged" class="marca-cambiado">Ajustado para este proyecto · queda registrado en el informe.</span>
+      </p>
     </section>
 
     <ul v-if="rows.length" class="card arbol">
@@ -376,5 +416,38 @@ useQuickAdd(() => addUnder());
   .datos {
     display: none;
   }
+}
+
+/* Factor de demanda del proyecto */
+.diversidad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: flex-start;
+  padding: 14px 16px;
+}
+.campo-diversidad {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 190px;
+  flex-shrink: 0;
+}
+.campo-diversidad .etiqueta {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ayuda-diversidad {
+  flex: 1 1 320px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--texto-tenue, #8b93a7);
+}
+.marca-cambiado {
+  display: block;
+  margin-top: 4px;
+  font-weight: 600;
+  color: var(--p-primary-color);
 }
 </style>
