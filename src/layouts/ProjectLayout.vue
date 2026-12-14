@@ -423,7 +423,8 @@ async function takeQuickPhoto(event: Event) {
     overflow: hidden;
     padding: 18px 14px 16px;
     border-right: 1px solid var(--border);
-    background: var(--surface);
+    /* Un tinte del cielo, no papel: la barra acompaña al encabezado. */
+    background: var(--lateral-fondo);
     color: var(--ink);
   }
   .barra-movil,

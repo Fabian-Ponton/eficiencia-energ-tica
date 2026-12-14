@@ -1,10 +1,11 @@
-/* Sistema de diseño PONTIA · dirección B «Documento blanco»: papel, líneas finas y tinta. */
+/* Sistema de diseño PONTIA · «Cielo y sol»: el azul del cielo abierto y el dorado del sol.
+   El color es la piel de la app; el informe en Word se queda en tinta sobre blanco. */
 :root {
   color-scheme: light;
 
   /* Tinta profunda: franjas, botones y el pie de los documentos. Conserva el nombre --navy por compatibilidad. */
-  --navy: #10151f;
-  --navy-hover: #1d2533;
+  --navy: #0A2F57;
+  --navy-hover: #133F6E;
   --page: #fbfbfc;
   --surface: #ffffff;
   --surface-2: #f6f7f9;
@@ -17,16 +18,17 @@
   --muted: #767d8c;
   --axis: #98a0ae;
 
-  /* Acción: azul marino. El verde queda para los estados buenos y para la marca. */
-  --accent: #15305c;
-  --accent-strong: #0f2446;
-  --accent-tint: #e3e8f1;
-  --accent-wash: #eef1f6;
-  --accent-ink: #15305c;
-  --info-wash: #eef1f6;
+  /* Acción: azul de cielo. Se eligió un azul porque no se parece al verde de «cumple»,
+     ni al ámbar de «revisar», ni al rojo de «crítico»: ningún estado se confunde con un adorno. */
+  --accent: #1273C7;
+  --accent-strong: #0C5699;
+  --accent-tint: #D8E9F9;
+  --accent-wash: #EEF5FC;
+  --accent-ink: #0F65AF;
+  --info-wash: #EEF5FC;
 
-  /* Colores del logotipo; cambiar --marca aquí es volver al verde de siempre (#22a056). */
-  --marca: #10151f;
+  /* Colores del logotipo: dorado de sol. Cambiar --marca aquí es volver al verde de antes (#22a056). */
+  --marca: #F5A524;
   --marca-trazo: #ffffff;
 
   --on-navy: #ffffff;
@@ -57,19 +59,29 @@
 
   --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  /* Sin rejilla: las franjas del documento blanco son planas */
+  /* Sin rejilla: las franjas de fondo son planas */
   --blueprint: none;
 
   --sidebar-width: 248px;
   --bottom-nav-height: 68px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Cielo limpio con la luz del sol entrando por la esquina. La luz va en blanco cálido,
+     no en dorado: el dorado saturado sobre azul se vuelve caqui. El dorado de marca
+     vive en el logotipo y en los acentos, donde sí se lee. */
+  --hero-degradado: radial-gradient(105% 135% at 100% 0%, rgba(255, 219, 158, 0.52) 0%, rgba(255, 219, 158, 0) 62%),
+    linear-gradient(118deg, #0A2F57 0%, #1273C7 100%);
+  /* Texto encima del degradado del encabezado. Son claros a propósito: el azul de acción
+     y el naranja de alerta no se leen sobre el cielo, así que allí no se usan. */
+  --sobre-cielo-2: rgba(255, 255, 255, 0.88);
+  --sobre-cielo-ok: #9BE8C4;
+  --sobre-cielo-alerta: #FFD489;
+  --lateral-fondo: #F3F8FD;
 }
-
 :root.app-dark {
   color-scheme: dark;
 
-  --navy: #0d1119;
-  --navy-hover: #171d28;
+  --navy: #07192E;
+  --navy-hover: #102B48;
   --page: #0e1218;
   --surface: #161b24;
   --surface-2: #1c222d;
@@ -82,14 +94,14 @@
   --muted: #98a0ae;
   --axis: #8a93a1;
 
-  --accent: #7ba3dd;
-  --accent-strong: #9bbaea;
-  --accent-tint: #1b2a42;
-  --accent-wash: #18222f;
-  --accent-ink: #9bbaea;
-  --info-wash: #18222f;
+  --accent: #4FA8EE;
+  --accent-strong: #7CC2F6;
+  --accent-tint: #10293F;
+  --accent-wash: #0D2033;
+  --accent-ink: #7CC2F6;
+  --info-wash: #0D2033;
 
-  --marca: #ffffff;
+  --marca: #F7B744;
   --marca-trazo: #10151f;
 
   --good: #5cb98a;
@@ -103,4 +115,10 @@
   --warning-text: #e0b154;
   --serious-text: #ef9f79;
   --critical-text: #f08e85;
+  --hero-degradado: radial-gradient(105% 135% at 100% 0%, rgba(255, 206, 134, 0.34) 0%, rgba(255, 206, 134, 0) 62%),
+    linear-gradient(118deg, #06152A 0%, #16538E 100%);
+  --sobre-cielo-2: rgba(255, 255, 255, 0.86);
+  --sobre-cielo-ok: #8FDDB9;
+  --sobre-cielo-alerta: #F5C97A;
+  --lateral-fondo: #091D33;
 }

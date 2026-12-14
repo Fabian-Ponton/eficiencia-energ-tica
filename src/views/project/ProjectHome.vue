@@ -391,12 +391,11 @@ async function downloadBackup() {
   flex-direction: column;
   gap: 4px;
   padding: 4px 16px 20px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--hero-degradado);
+  color: #fff;
 }
 .hero-eyebrow {
-  color: var(--muted);
+  color: var(--sobre-cielo-2);
   font-size: 11px;
   letter-spacing: 0.08em;
 }
@@ -407,7 +406,7 @@ h1 {
   line-height: 1.25;
 }
 .hero-lugar {
-  color: var(--muted);
+  color: var(--sobre-cielo-2);
   font-size: 13px;
 }
 .hero-cifra {
@@ -428,7 +427,7 @@ h1 {
   letter-spacing: -0.01em;
 }
 .unidad {
-  color: var(--muted);
+  color: var(--sobre-cielo-2);
   font-size: 18px;
   font-weight: 500;
 }
@@ -436,7 +435,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--ink-2);
+  color: var(--sobre-cielo-2);
   font-size: 13px;
 }
 .baja {
@@ -444,6 +443,13 @@ h1 {
 }
 .sube {
   color: var(--serious);
+}
+/* Dentro del encabezado el fondo es el degradado: el azul y el naranja se pierden. */
+.hero .baja {
+  color: var(--sobre-cielo-ok);
+}
+.hero .sube {
+  color: var(--sobre-cielo-alerta);
 }
 .rejilla {
   display: grid;
@@ -540,14 +546,15 @@ h1 {
   font-weight: 600;
   letter-spacing: 0.02em;
 }
+/* El recorrido se llena del azul de acción: de un vistazo se ve hasta dónde va la auditoría. */
 .nodo.lleno {
-  border-color: var(--navy);
-  background: var(--navy);
+  border-color: var(--accent);
+  background: var(--accent);
   color: #fff;
 }
 .nodo.borde {
-  border-color: var(--navy);
-  color: var(--navy);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 .app-dark .nodo.lleno {
   border-color: var(--accent-strong);
