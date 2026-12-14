@@ -18,17 +18,15 @@ describe('contenido del informe de auditoría', () => {
     expect(model.referenceKwh).toBe(186_400);
     expect(model.kpis[0]).toMatchObject({ label: 'Consumo anual', value: '186.400', unit: 'kWh/año' });
     expect(model.significant.length).toBeGreaterThan(0);
-    expect(model.cooling).toHaveLength(7);
-    expect(model.lighting).toHaveLength(7);
 
     const titles = model.findings.map((f) => f.title);
     expect(titles).toContain('Transformador T1: carga crítica');
-    expect(titles).toContain('Aires acondicionados con capacidad insuficiente');
-    expect(titles).toContain('Iluminancia por debajo de la requerida');
     expect(titles).toContain('Desbalance de fases en TD-AA · Aires acondicionados');
     // Del más grave al más leve
     expect(model.findings[0].tone).toBe('critical');
-    expect(model.findings.find((f) => f.title.startsWith('Aires'))?.detail).toContain('Aula 604');
+    // La verificación del RETILAP nombra el espacio y las dos iluminancias
+    const retilap = model.findings.find((f) => f.topic === 'iluminacion');
+    expect(retilap?.detail).toContain('lx');
     db.close();
   });
 
@@ -105,8 +103,6 @@ describe('contenido del informe de auditoría', () => {
       'flujo-energia',
       'linea-base-upme',
       'linea-base',
-      'climatizacion',
-      'iluminacion',
       'unifilar',
       'matriz-priorizacion',
     ]);

@@ -31,7 +31,6 @@ function table<T>(id: string, title: string, rows: readonly T[], columns: CsvCol
 }
 
 const LOADING = { normal: 'Normal', alta: 'Alta', critica: 'Crítica' } as const;
-const COOLING = { adecuado: 'Adecuada', subdimensionado: 'Insuficiente', sobredimensionado: 'Sobredimensionada', 'sin-aire': 'Sin aire' } as const;
 const LIGHTING = { adecuada: 'Adecuada', insuficiente: 'Insuficiente', excesiva: 'Excesiva' } as const;
 const BASIS = { analizador: 'Analizador', factura: 'Factura', medido: 'Medido', instalado: 'Estimado' } as const;
 const POINT = { general: 'General', area: 'Espacio', equipo: 'Equipo', tablero: 'Tablero' } as const;
@@ -186,34 +185,17 @@ export function exportTables(m: AuditModel): ExportTable[] {
       { header: 'Fecha y hora', value: (r) => r.at.replace('T', ' ') },
       { header: 'Lectura (kWh)', value: (r) => r.kwh },
     ]),
-    table('climatizacion', 'Climatización', m.cooling, [
-      { header: 'Espacio', value: (c) => c.area.name },
-      { header: 'Área (m²)', value: (c) => c.areaM2, decimals: 1 },
-      { header: 'Personas', value: (c) => c.area.occupants },
-      { header: 'Envolvente (BTU/h)', value: (c) => c.load.components.envelope, decimals: 0 },
-      { header: 'Personas (BTU/h)', value: (c) => c.load.components.people, decimals: 0 },
-      { header: 'Ventanas (BTU/h)', value: (c) => c.load.components.solar, decimals: 0 },
-      { header: 'Iluminación (BTU/h)', value: (c) => c.load.components.lighting, decimals: 0 },
-      { header: 'Equipos (BTU/h)', value: (c) => c.load.components.equipment, decimals: 0 },
-      { header: 'Seguridad (BTU/h)', value: (c) => c.load.components.safety, decimals: 0 },
-      { header: 'Carga requerida (BTU/h)', value: (c) => c.requiredBtuH, decimals: 0 },
-      { header: 'Capacidad instalada (BTU/h)', value: (c) => c.installedBtuH },
-      { header: 'Cobertura', value: (c) => c.ratio, decimals: 3 },
-      { header: 'Estado', value: (c) => COOLING[c.status] },
-    ]),
-    table('iluminacion', 'Iluminación', m.lighting, [
+    table('iluminacion', 'Iluminación (RETILAP)', m.lighting, [
       { header: 'Espacio', value: (l) => l.area.name },
-      { header: 'Iluminancia requerida (lx)', value: (l) => l.requiredLux },
+      { header: 'Área (m²)', value: (l) => l.areaM2, decimals: 1 },
+      { header: 'Iluminancia exigida (lx)', value: (l) => l.requiredLux },
       { header: 'Iluminancia medida (lx)', value: (l) => l.measuredLux },
-      { header: 'Iluminancia calculada (lx)', value: (l) => l.calculatedLux, decimals: 0 },
-      { header: 'Luminarias instaladas', value: (l) => l.installed.count },
-      { header: 'Luminarias requeridas', value: (l) => l.required.count },
-      { header: 'Índice del local', value: (l) => l.roomIndex, decimals: 2 },
-      { header: 'Coeficiente de utilización', value: (l) => l.utilization, decimals: 2 },
+      { header: 'Estado', value: (l) => (l.status ? LIGHTING[l.status] : 'Sin medición') },
+      { header: 'Potencia de alumbrado (W)', value: (l) => l.watts, decimals: 0 },
       { header: 'Densidad de potencia (W/m²)', value: (l) => l.lpd, decimals: 2 },
       { header: 'VEEI (W/m²·100 lx)', value: (l) => l.veei, decimals: 2 },
       { header: 'Límite VEEI', value: (l) => l.veeiLimit, decimals: 1 },
-      { header: 'Estado', value: (l) => (l.status ? LIGHTING[l.status] : '') },
+      { header: 'Cumple VEEI', value: (l) => (l.veeiOk === null ? '' : l.veeiOk ? 'Sí' : 'No') },
     ]),
     table('capacidad', 'Capacidad eléctrica', m.capacity.checks, [
       { header: 'Elemento', value: (c) => c.node.name },

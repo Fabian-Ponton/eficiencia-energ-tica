@@ -8,13 +8,11 @@ import {
   IconChecklist,
   IconClipboardCheck,
   IconClipboardList,
-  IconFileCheck,
   IconFileText,
   IconGauge,
   IconPlug,
   IconReceipt,
   IconRuler2,
-  IconRulerMeasure,
   IconShieldBolt,
   IconTarget,
   IconZoomCheck,
@@ -64,7 +62,6 @@ export const STAGES: NavStage[] = [
     steps: [
       { id: 'comportamiento', label: 'Comportamiento', icon: IconChartLine, phase: 2, description: 'Consumo diario, mensual y anual, curva de carga y mapa de calor.' },
       { id: 'balance', label: 'Balance e indicadores', icon: IconChartPie, phase: 2, description: 'Usos finales, usos significativos, indicadores y línea base.' },
-      { id: 'dimensionamiento', label: 'Dimensionamiento', icon: IconRulerMeasure, phase: 3, description: 'Carga térmica, iluminación y carga instalada frente a la capacidad.' },
     ],
   },
   {
@@ -87,7 +84,6 @@ export const STAGES: NavStage[] = [
     icon: IconFileText,
     steps: [
       { id: 'informes', label: 'Informes y exportación', icon: IconFileText, phase: 4, description: 'Informe Word, PGEE, plan de implementación, CSV, Excel y respaldo.' },
-      { id: 'reporte-upme', label: 'Reporte a la UPME', icon: IconFileCheck, phase: 7, description: 'Qué falta para reportar, el caso en el SUU y los archivos con los nombres de la UPME.' },
     ],
   },
 ];

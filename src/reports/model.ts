@@ -19,7 +19,8 @@ import type { IntervalReading } from '@/domain/calc/interval';
 import { mean, sum } from '@/domain/calc/stats';
 import { endUseOf } from '@/domain/catalogs';
 import { estimatedProfiles } from '@/domain/estimate';
-import { areaCooling, areaLighting, capacityAnalysis, resolveSizing, type AreaCooling, type AreaLighting, type CapacityResult, type SizingParameters } from '@/domain/sizing';
+import { lightingChecks, type LightingCheck } from '@/domain/lighting';
+import { capacityAnalysis, resolveSizing, type CapacityResult, type SizingParameters } from '@/domain/sizing';
 import { fncePotential, fnceStatement } from '@/domain/fncePotential';
 import { pendingSafetySuggestions, safetySuggestions, summarizeSafety, type SafetySuggestion, type SafetySummary } from '@/domain/safety';
 import { planSummary, type PlanSummary } from '@/domain/measures';
@@ -133,9 +134,9 @@ export interface AuditModel {
   safety: { summary: SafetySummary; suggestions: SafetySuggestion[] };
   daily: DailyAnalysis | null;
   estimated: ReturnType<typeof estimatedProfiles>;
-  cooling: AreaCooling[];
-  lighting: AreaLighting[];
   capacity: CapacityResult;
+  /** Verificación de la iluminación frente al RETILAP: lo medido contra lo exigido, y el VEEI. */
+  lighting: LightingCheck[];
   findings: AutoFinding[];
   kpis: Kpi[];
 }
@@ -202,9 +203,8 @@ export function buildAuditModel(data: ReportData): AuditModel {
     fnce: fnceStatement(project.scope, fncePotential({ areas, peakSunHours: project.peakSunHours, annualKwh: billedAnnualKwh ?? (estimatedAnnualKwh || null), tariffCopPerKwh: project.economics.tariffCopPerKwh })),
     daily,
     estimated: estimatedProfiles(equipment),
-    cooling: areas.map((a) => areaCooling(a, equipment, params)).filter((r) => r !== null),
-    lighting: areas.map((a) => areaLighting(a, equipment, params)).filter((r) => r !== null),
     capacity,
+    lighting: lightingChecks(areas, equipment),
     findings: [],
     kpis: [],
   };
@@ -323,31 +323,14 @@ export function autoFindings(m: AuditModel): AutoFinding[] {
     });
   }
 
-  const under = m.cooling.filter((c) => c.status === 'subdimensionado');
-  const over = m.cooling.filter((c) => c.status === 'sobredimensionado');
-  if (under.length) {
-    out.push({
-      tone: 'serious',
-      topic: 'climatizacion',
-      title: 'Aires acondicionados con capacidad insuficiente',
-      detail: `${list(under.map((c) => c.area.name))}: la capacidad instalada no cubre la carga térmica estimada y los equipos trabajan sin descanso en las horas pico.`,
-    });
-  }
-  if (over.length) {
-    out.push({
-      tone: 'warning',
-      topic: 'climatizacion',
-      title: 'Aires acondicionados sobredimensionados',
-      detail: `${list(over.map((c) => c.area.name))}: la capacidad supera la carga en más de un ${formatPercent(m.params.coolingOver - 1, 0)}; al reponer los equipos se puede bajar la capacidad.`,
-    });
-  }
+  // Iluminación: verificación frente al RETILAP, con lo medido en campo
   const dark = m.lighting.filter((l) => l.status === 'insuficiente');
   if (dark.length) {
     out.push({
       tone: 'serious',
       topic: 'iluminacion',
-      title: 'Iluminancia por debajo de la requerida',
-      detail: `${list(dark.map((l) => `${l.area.name} (${formatNumber(l.lux ?? 0)} de ${formatNumber(l.requiredLux)} lx)`))}.`,
+      title: 'Iluminancia por debajo de la exigida por el RETILAP',
+      detail: `${list(dark.map((l) => `${l.area.name} (${formatNumber(l.measuredLux ?? 0)} lx medidos frente a ${formatNumber(l.requiredLux)} lx exigidos)`))}.`,
     });
   }
   const inefficient = m.lighting.filter((l) => l.veeiOk === false);
@@ -356,7 +339,16 @@ export function autoFindings(m: AuditModel): AutoFinding[] {
       tone: 'warning',
       topic: 'iluminacion',
       title: 'Iluminación con baja eficiencia (VEEI)',
-      detail: `${list(inefficient.map((l) => l.area.name))} ${inefficient.length === 1 ? 'supera' : 'superan'} el valor límite de eficiencia energética: conviene cambiar su iluminación a LED.`,
+      detail: `${list(inefficient.map((l) => `${l.area.name} (${formatNumber(l.veei ?? 0, 1)} frente a un límite de ${formatNumber(l.veeiLimit, 1)} W/m² por cada 100 lx)`))}: conviene revisar la instalación antes de reponer luminarias.`,
+    });
+  }
+  const unmeasured = m.lighting.filter((l) => l.measuredLux === null);
+  if (unmeasured.length) {
+    out.push({
+      tone: 'info',
+      topic: 'iluminacion',
+      title: 'Espacios sin medición de iluminancia',
+      detail: `${list(unmeasured.map((l) => l.area.name))}: sin luxometría no se puede verificar el cumplimiento del RETILAP ni calcular el VEEI.`,
     });
   }
   if (m.baseline && !(m.baseline.quality.cvRmse && m.baseline.quality.nmbe)) {

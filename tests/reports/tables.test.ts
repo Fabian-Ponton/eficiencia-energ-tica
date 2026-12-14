@@ -29,7 +29,6 @@ describe('tablas para CSV y Excel', () => {
       'sistema-electrico': 14,
       mediciones: 3,
       lecturas: 9,
-      climatizacion: 7,
       iluminacion: 7,
       capacidad: 9,
       hallazgos: 5,

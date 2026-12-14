@@ -30,7 +30,7 @@ export interface ManualSection {
 }
 
 export const MANUAL_WHAT =
-  'PONTIA es una aplicación para hacer auditorías energéticas completas: el levantamiento en campo, el análisis del consumo, el dimensionamiento, los hallazgos, las medidas de ahorro, el PGEE, el plan de implementación y los documentos para el cliente.';
+  'PONTIA es una aplicación para hacer auditorías energéticas completas: el levantamiento en campo, el análisis del consumo, el diagnóstico, los hallazgos, las medidas de ahorro, el PGEE, el plan de implementación y los documentos para el cliente.';
 
 export const MANUAL_HIGHLIGHTS: { title: string; text: string }[] = [
   { title: 'Funciona sin internet', text: 'Solo necesitas conexión la primera vez. En la planta o en el sótano sigue registrando y calculando igual.' },
@@ -62,7 +62,7 @@ export const MANUAL_START: { title: string; text: string }[] = [
   },
   {
     title: 'Revisa el análisis',
-    text: 'Comportamiento, balance e indicadores y dimensionamiento no se llenan a mano: se calculan con lo que registraste y te muestran qué falta.',
+    text: 'Comportamiento y balance e indicadores no se llenan a mano: se calculan con lo que registraste y te muestran qué falta.',
   },
   {
     title: 'Cierra con el plan',
@@ -104,7 +104,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       },
       {
         id: 'areas',
-        what: 'Registra cada espacio con sus dimensiones. Es la base del dimensionamiento de climatización e iluminación.',
+        what: 'Registra cada espacio con sus dimensiones. Son la base de los indicadores por área y de la verificación de iluminancia.',
         inputs: [
           { label: 'Nombre del espacio', need: 'obligatorio', source: 'Usa el mismo nombre del plano o de la puerta, por ejemplo «Aula 601».' },
           { label: 'Largo y ancho (m)', need: 'obligatorio', source: 'Cinta métrica o medidor láser. Si el espacio es irregular, escribe directamente el área en m².' },
@@ -230,19 +230,6 @@ export const MANUAL_SECTIONS: ManualSection[] = [
           'Consumo por uso final y su Pareto, usos significativos, estimado frente a facturado, indicadores (kWh/m²·año, kWh/persona, kWh por hora de práctica y por laboratorio) y la línea base con el método de la UPME: modelo (valor absoluto, cociente o estadístico), banda de ±10 %, datos fuera de la banda, potencial por mejor desempeño, ajustes y la tabla que se reporta a la UPME. La regresión con R², CV(RMSE) y NMBE queda como complemento.',
         tip: 'Si lo estimado y lo facturado se separan mucho, casi siempre faltan equipos en el inventario o sobran horas de uso. Si un dato sale de la banda del mes (±10 % o, con diez o más datos del mismo mes, dos desviaciones estándar), primero busca la causa: un suceso puntual se registra como ajuste no rutinario, no se borra.',
       },
-      {
-        id: 'dimensionamiento',
-        what: 'Compara lo instalado con lo que el espacio necesita: climatización, iluminación y capacidad eléctrica.',
-        inputs: [
-          { label: 'Espacios con sus dimensiones', need: 'obligatorio', source: 'Del paso Áreas y dimensiones.' },
-          { label: 'Capacidad de los aires (BTU/h) y lúmenes de las luminarias', need: 'obligatorio', source: 'Del inventario. Sin esos datos la pantalla no puede comparar.' },
-          { label: 'Lux medidos en el espacio', need: 'recomendado', source: 'Del paso de espacios: permiten contrastar con el nivel exigido para ese uso.' },
-          { label: 'Transformador y protecciones', need: 'recomendado', source: 'Del sistema eléctrico, para el porcentaje de carga y el criterio del 80 %.' },
-          { label: 'Demanda máxima medida', need: 'opcional', source: 'De las mediciones o de la factura. Si falta, se estima con el factor de demanda.' },
-        ],
-        result: 'Aires sub o sobredimensionados, luminarias necesarias por el método de los lúmenes, W/m², carga del transformador, corriente frente a la protección y desbalance de fases.',
-        tip: 'Los valores de referencia (lux, BTU/h·m², criterio del 80 %) son editables. Los de fábrica están para validarlos con el RETILAP y con tu criterio.',
-      },
     ],
   },
   {
@@ -348,20 +335,6 @@ export const MANUAL_SECTIONS: ManualSection[] = [
         ],
         result: 'Informe de auditoría en Word (con la verificación del artículo 4 de la Resolución 40412, el consumo y los indicadores por laboratorio, el inventario por laboratorio y, si el perfil del auditor está registrado, sus datos), PGEE en Word, plan de implementación en Word, CSV por tabla, Excel con una hoja por tabla, PNG de cada gráfica y respaldo .zip del proyecto.',
         tip: 'En el celular, al descargar se abre el menú de compartir: WhatsApp, correo, Drive o Archivos.',
-      },
-      {
-        id: 'reporte-upme',
-        what: 'Deja lista la información para reportar la auditoría a la UPME en el Módulo de Medidas del artículo 237 del SUU (un caso por sede) y dice qué falta. PONTIA no envía nada: el reporte lo hace la entidad con su usuario en el SUU.',
-        inputs: [
-          { label: 'Entidad, sede con su código único, NIT y fecha de la auditoría', need: 'obligatorio', source: 'De Datos generales. El código de la sede lo elige la propia entidad. La lista «¿Listo para reportar?» dice exactamente qué falta y lleva con «Completar» a la pantalla donde se llena.' },
-          { label: 'Doce meses de facturas de electricidad', need: 'obligatorio', source: 'De Facturación. Con ellas se calcula la línea base de la Res. UPME 016 de 2024; la resolución recomienda tres años, o justificar por qué el periodo es menor.' },
-          { label: 'Medidas de ahorro, PGEE con gestor y ruta anual', need: 'obligatorio', source: 'De Oportunidades y PGEE: son las oportunidades de ahorro y el plan que acompañan el reporte.' },
-          { label: 'Perfil del auditor', need: 'obligatorio', source: 'De Ajustes → Perfil del auditor: el artículo 6 de la Res. 40412 pide formación, una auditoría certificada por un tercero y los documentos de identidad reunidos.' },
-          { label: 'Ciclo y número de caso del SUU', need: 'recomendado', source: 'El SUU asigna el número al crear el caso. Va en el nombre de los archivos (ART237_año_caso_…) como pide la Circular UPME 089 de 2025; sin número queda «XXX».' },
-          { label: 'Fechas de radicación y de concepto, resultado y observaciones de la UPME', need: 'opcional', source: 'Para tu control: lo que la UPME responde después de radicar.' },
-        ],
-        result: 'La lista de requisitos con lo que falta, el informe de auditoría con el nombre de la UPME, un paquete de datos en Excel (datos de edificación y hojas equivalentes a las plantillas de consumos, línea base, medidas y metas por año), un zip de anexos y la fecha de la próxima auditoría, que la ley pide cada cuatro años.',
-        tip: 'Las plantillas oficiales solo están en el SUU: descárgalas con el usuario de la entidad y compara las columnas. Las hojas del paquete son equivalentes y se ajustan cuando las tengas. El plazo y los formatos los fija la UPME por circular: confírmalos antes de reportar.',
       },
     ],
   },

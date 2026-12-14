@@ -23,7 +23,6 @@ import { implementationFigures } from '@/reports/implementationFigures';
 import { buildAuditModel } from '@/reports/model';
 import { pgeeFigures } from '@/reports/pgeeFigures';
 import { reportRoute } from '@/reports/route';
-import { buildUpmePackage, upmeTables } from '@/reports/upme/package';
 
 const PIXEL = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='), (c) => c.charCodeAt(0));
 const TODAY = new Date(2026, 8, 30);
@@ -223,17 +222,10 @@ describe('ejemplo de laboratorios en los informes y la verificación', () => {
     expect(grupos.filter((g) => g.id !== 'art6').every((g) => groupStatus(g).complete)).toBe(true);
     const readiness = upmeReadiness({ project: data.project, pgee: data.pgee, firstYear: route.firstYear, upme: model.upme, measures: data.measures });
     expect(readiness.missing.map((i) => i.id)).toEqual(['auditor']);
-    // Paquete de datos: plantilla 4 (modelo estadístico) y metas de 2027 y 2028
-    const tables = upmeTables(model, { cycle: { year: 2026 }, route });
-    expect(tables.map((t) => t.id)).toEqual(['leame', 'edificacion', 'plantilla-1', 'plantilla-4', 'lben-resumen', 'plantilla-5', 'metas']);
-    expect(tables.find((t) => t.id === 'plantilla-1')?.rows).toHaveLength(48);
-    expect(tables.find((t) => t.id === 'metas')?.rows).toHaveLength(2);
-    const paquete = await buildUpmePackage(model, { cycle: { year: 2026, caseNumber: 'C-EJEMPLO' }, route });
-    expect(paquete.fileName).toBe('ART237_2026_C-EJEMPLO_Paquete de datos.xlsx');
-    // El avance del proyecto: levantamiento, análisis y plan con datos; el reporte a la UPME sin registrar
+    // El avance del proyecto: levantamiento, análisis y plan con datos
     const resumen = await summarizeProject(db, data.project);
     const informes = resumen.progress.find((p) => p.id === 'informes');
-    expect(informes?.steps.map((s) => s.id)).toEqual(['informes', 'reporte-upme']);
+    expect(informes?.steps.map((s) => s.id)).toEqual(['informes']);
     expect(computeProgress).toBeTypeOf('function');
     void lab;
     db.close();

@@ -1,4 +1,4 @@
-import { barsChart, bulletChart, dayProfileChart, linesChart, paretoChart, rankingChart, riskMatrixChart, sankeyChart, weekHeatmapChart } from '@/charts/builders';
+import { barsChart, dayProfileChart, linesChart, paretoChart, rankingChart, riskMatrixChart, sankeyChart, weekHeatmapChart } from '@/charts/builders';
 import type { ChartOption } from '@/charts/echarts';
 import { chartPalette } from '@/charts/palette';
 import { singleLineChart } from '@/charts/singleLineChart';
@@ -184,53 +184,6 @@ export function auditFigures(m: AuditModel): ReportFigure[] {
       }),
       width: 960,
       height: 380,
-    });
-  }
-
-  if (m.cooling.length) {
-    const colors = { adecuado: p.good, subdimensionado: p.serious, sobredimensionado: p.warning, 'sin-aire': p.estimate } as const;
-    add({
-      id: 'climatizacion',
-      title: 'Capacidad de climatización frente a la carga térmica',
-      source: 'Método simplificado de carga térmica; la marca oscura es la carga requerida.',
-      option: bulletChart({
-        dark: false,
-        unit: 'BTU/h',
-        valueName: 'Capacidad instalada',
-        targetName: 'Carga requerida',
-        items: m.cooling.map((c) => ({
-          label: c.area.name,
-          value: Math.round(c.installedBtuH),
-          target: Math.round(c.requiredBtuH),
-          color: colors[c.status],
-          note: c.status === 'sin-aire' ? 'sin aire' : undefined,
-        })),
-      }),
-      width: 960,
-      height: Math.max(220, m.cooling.length * 44 + 60),
-    });
-  }
-  if (m.lighting.length) {
-    const colors = { adecuada: p.good, insuficiente: p.serious, excesiva: p.warning } as const;
-    add({
-      id: 'iluminacion',
-      title: 'Iluminancia frente a la requerida',
-      source: 'Iluminancia medida o calculada con el método de los lúmenes; la marca oscura es la referencia.',
-      option: bulletChart({
-        dark: false,
-        unit: 'lx',
-        valueName: 'Iluminancia actual',
-        targetName: 'Requerida',
-        items: m.lighting.map((l) => ({
-          label: l.area.name,
-          value: Math.round(l.lux ?? 0),
-          target: l.requiredLux,
-          color: l.status ? colors[l.status] : p.estimate,
-          note: l.lux === null ? 'sin dato' : `${Math.round(l.lux)} lx`,
-        })),
-      }),
-      width: 960,
-      height: Math.max(220, m.lighting.length * 44 + 60),
     });
   }
   if (m.data.electrical.length) {

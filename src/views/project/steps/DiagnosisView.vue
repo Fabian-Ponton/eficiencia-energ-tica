@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IconCamera, IconLoader2, IconPlus, IconShieldBolt, IconSparkles, IconZoomCheck } from '@tabler/icons-vue';
+import { IconAlertTriangle, IconBulb, IconCamera, IconCircleCheck, IconInfoCircle, IconLoader2, IconPlus, IconShieldBolt, IconSparkles, IconZoomCheck } from '@tabler/icons-vue';
 import { useMediaQuery } from '@vueuse/core';
 import Button from 'primevue/button';
 import { useToast } from 'primevue/usetoast';
@@ -19,6 +19,7 @@ import { saveRecord } from '@/db/records';
 import { getDb } from '@/db/schema';
 import { endUseOf } from '@/domain/catalogs';
 import { findingFromSuggestion, pendingSuggestions, SEVERITY_ORDER, type SuggestedFinding } from '@/domain/diagnosis';
+import type { LightingCheck } from '@/domain/lighting';
 import type { EndUseCategory, Finding } from '@/domain/types';
 import { loadReportData } from '@/reports/data';
 import { buildAuditModel } from '@/reports/model';
@@ -35,16 +36,28 @@ const photoCounts = usePhotoCounts('hallazgo');
 
 // Sugerencias: las reglas del análisis aplicadas a los datos de hoy
 const suggestions = shallowRef<SuggestedFinding[]>([]);
+// Verificación del RETILAP: lo medido en campo frente a lo que exige la norma para cada uso
+const lighting = shallowRef<LightingCheck[]>([]);
 const loadingSuggestions = ref(true);
 onMounted(async () => {
   try {
-    suggestions.value = buildAuditModel(await loadReportData(db, projectId.value)).findings;
+    const model = buildAuditModel(await loadReportData(db, projectId.value));
+    suggestions.value = model.findings;
+    lighting.value = model.lighting;
   } catch {
     suggestions.value = [];
+    lighting.value = [];
   } finally {
     loadingSuggestions.value = false;
   }
 });
+const measuredSpaces = computed(() => lighting.value.filter((l) => l.measuredLux !== null).length);
+const LIGHTING_STATUS = {
+  adecuada: { tone: 'good', icon: IconCircleCheck, label: 'Adecuada' },
+  insuficiente: { tone: 'serious', icon: IconAlertTriangle, label: 'Insuficiente' },
+  excesiva: { tone: 'warning', icon: IconAlertTriangle, label: 'Excesiva' },
+  'sin-medir': { tone: 'info', icon: IconInfoCircle, label: 'Sin medición' },
+} as const;
 const pending = computed(() => pendingSuggestions(suggestions.value, findings.value));
 // Los riesgos de origen eléctrico se valoran en su propio paso, con la matriz del RETIE
 const electricalCount = computed(() => suggestions.value.filter((s) => s.topic === 'seguridad').length);
@@ -130,6 +143,42 @@ useQuickAdd(() => openNew());
           </Button>
         </li>
       </ul>
+    </section>
+
+    <section v-if="lighting.length" class="card seccion">
+      <div class="cabecera-seccion">
+        <h2><IconBulb :size="18" />Iluminación frente al RETILAP</h2>
+        <span class="eyebrow">Res. MME 40286 de 2026 · libro 3 · {{ measuredSpaces }} de {{ lighting.length }} espacios medidos</span>
+      </div>
+      <p v-if="!measuredSpaces" class="nota">
+        Ningún espacio tiene luxometría registrada: sin medición no se puede verificar el cumplimiento del RETILAP ni calcular el VEEI.
+      </p>
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Espacio</th>
+              <th class="der">Exigida (lx)</th>
+              <th class="der">Medida (lx)</th>
+              <th>Estado</th>
+              <th class="der opcional">W/m²</th>
+              <th class="der">VEEI</th>
+              <th class="der opcional">Límite</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="l in lighting" :key="l.area.id">
+              <td>{{ l.area.name }}</td>
+              <td class="der">{{ formatNumber(l.requiredLux) }}</td>
+              <td class="der">{{ l.measuredLux === null ? '—' : formatNumber(l.measuredLux) }}</td>
+              <td><StatusChip v-bind="LIGHTING_STATUS[l.status ?? 'sin-medir']" /></td>
+              <td class="der opcional">{{ l.lpd === null ? '—' : formatNumber(l.lpd, 1) }}</td>
+              <td class="der" :class="{ incumple: l.veeiOk === false }">{{ l.veei === null ? '—' : formatNumber(l.veei, 1) }}</td>
+              <td class="der opcional">{{ formatNumber(l.veeiLimit, 1) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <template v-if="findings.length">
@@ -297,5 +346,11 @@ useQuickAdd(() => openNew());
   .rejilla {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* VEEI por encima del límite del RETILAP */
+.incumple {
+  color: var(--p-red-500);
+  font-weight: 650;
 }
 </style>

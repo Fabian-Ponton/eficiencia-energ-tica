@@ -125,7 +125,7 @@ describe('datos de los laboratorios y los regímenes de uso', () => {
       'No hay mediciones puntuales de tensión, corriente ni potencia.',
     ]);
     const { text } = await textoDe(model);
-    expect(text).toContain('No hay espacios ni equipos registrados: el dimensionamiento de los sistemas queda pendiente.');
+    expect(text).toContain('No hay información registrada del sistema eléctrico: la verificación de capacidad queda pendiente.');
     expect(text).toContain('La línea base necesita las facturas de 12 meses: queda pendiente.');
     // Sin nada que evaluar, la numeración no deja saltos: no hay mediciones, diagnóstico, seguridad ni oportunidades
     expect(text).toContain('9. Conclusiones y recomendaciones');
@@ -221,7 +221,7 @@ describe('informe de auditoría con la estructura del art. 4', () => {
     expect(text).toContain('Consumo anual estimado de cada laboratorio.');
     expect(text).toContain('Indicadores de desempeño energético de cada laboratorio.');
     expect(text).toContain('KWH/HORA DE USO');
-    expect(text).toContain('8.4 Regímenes de uso y cargas continuas');
+    expect(text).toContain('8.2 Regímenes de uso y cargas continuas');
     expect(text).toContain('6 equipos funcionan las 24 horas, con 3,4 kW instalados: 7,9 % del consumo estimado.');
     expect(text).toContain('2 unidades no pueden apagarse y se excluyen de las medidas de apagado');
     expect(text).toContain('Equipos eléctricos según su régimen de uso.');

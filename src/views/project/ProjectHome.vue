@@ -282,7 +282,6 @@ async function downloadBackup() {
                 <template v-else>Vence el {{ formatDate(audit.due) }}, en {{ audit.days }} {{ audit.days === 1 ? 'día' : 'días' }}.</template>
               </span>
             </span>
-            <RouterLink :to="{ name: 'reporte-upme', params: { projectId } }" class="req-completar">Ver</RouterLink>
           </li>
         </ul>
       </section>

@@ -53,7 +53,6 @@ export function computeProgress(c: ProjectCounts): StageProgress[] {
     stage('analisis', [
       ['comportamiento', c.bills >= 12 || c.intervalSeries > 0],
       ['balance', c.equipment > 0 && c.bills > 0],
-      ['dimensionamiento', c.areasWithDimensions > 0],
     ]),
     stage('plan', [
       ['diagnostico', c.findings > 0],
@@ -62,7 +61,7 @@ export function computeProgress(c: ProjectCounts): StageProgress[] {
       ['pgee', c.pgeeObjectives > 0],
       ['implementacion', c.tasks > 0],
     ]),
-    stage('informes', [['informes', c.reports > 0], ...(c.upmeApplies ? ([['reporte-upme', c.upmeDone]] as [string, boolean][]) : [])]),
+    stage('informes', [['informes', c.reports > 0]]),
   ];
 }
 

@@ -465,60 +465,6 @@ export function buildAuditDocument(m: AuditModel, figures: readonly ReportFigure
   // 8. Sistemas y equipos de consumo final
   body.push(section('sistemas', 'Sistemas y equipos de consumo final'));
   const systemsStart = body.length;
-  if (m.cooling.length) {
-    body.push(
-      heading(sub('sistemas', 'Climatización'), 2),
-      para(`Carga térmica simplificada de cada espacio (envolvente, personas, ventanas, iluminación y equipos, con ${formatPercent(m.params.safetyFactor, 0)} de seguridad) frente a la capacidad de los aires asignados.`),
-      ...fig('climatizacion'),
-      ...table(
-        'Carga térmica requerida frente a la capacidad instalada.',
-        dataTable(
-          [
-            { header: 'Espacio', width: 0.3 },
-            { header: 'Requerida (BTU/h)', width: 0.19, align: 'right' },
-            { header: 'Instalada (BTU/h)', width: 0.19, align: 'right' },
-            { header: 'Cobertura', width: 0.13, align: 'right' },
-            { header: 'Estado', width: 0.19 },
-          ],
-          m.cooling.map((c) => [
-            c.area.name,
-            formatNumber(c.requiredBtuH),
-            c.installedBtuH ? formatNumber(c.installedBtuH) : '—',
-            c.ratio === null ? '—' : formatPercent(c.ratio, 0),
-            COOLING_TEXT[c.status],
-          ]),
-        ),
-      ),
-    );
-  }
-  if (m.lighting.length) {
-    body.push(
-      heading(sub('sistemas', 'Iluminación'), 2),
-      para('Iluminancia medida (o calculada con el método de los lúmenes) frente a la requerida para cada tipo de espacio, densidad de potencia y valor de eficiencia energética de la instalación (VEEI).'),
-      ...fig('iluminacion'),
-      ...table(
-        'Verificación de la iluminación por espacio.',
-        dataTable(
-          [
-            { header: 'Espacio', width: 0.27 },
-            { header: 'Iluminancia (lx)', width: 0.15, align: 'right' },
-            { header: 'Requerida (lx)', width: 0.14, align: 'right' },
-            { header: 'Luminarias', width: 0.15, align: 'right' },
-            { header: 'W/m²', width: 0.1, align: 'right' },
-            { header: 'VEEI', width: 0.19, align: 'right' },
-          ],
-          m.lighting.map((l) => [
-            l.area.name,
-            l.lux === null ? '—' : `${formatNumber(l.lux)}${l.basis === 'calculado' ? ' (calc.)' : ''}`,
-            formatNumber(l.requiredLux),
-            `${formatNumber(l.installed.count)} de ${formatNumber(l.required.count)}`,
-            orDash(l.lpd, 1),
-            l.veei === null ? '—' : { text: `${formatNumber(l.veei, 2)} / ${formatNumber(l.veeiLimit, 1)}`, color: l.veeiOk === false ? COLOR.serious : undefined },
-          ]),
-        ),
-      ),
-    );
-  }
   const f = m.capacity.facility;
   if (m.data.electrical.length) {
     body.push(heading(sub('sistemas', 'Capacidad del sistema eléctrico'), 2));
@@ -582,7 +528,7 @@ export function buildAuditDocument(m: AuditModel, figures: readonly ReportFigure
   const regimeTitle = regimeSummary(m.data.equipment).rows.length ? sub('sistemas', 'Regímenes de uso y cargas continuas') : '';
   body.push(...regimeBlock(m, { table, title: regimeTitle }));
   if (annexLetter.has('anexo-labs')) body.push(para(`El inventario de cada laboratorio, equipo por equipo, está en el ${annexRef('anexo-labs')}.`));
-  if (body.length === systemsStart) body.push(para('No hay espacios ni equipos registrados: el dimensionamiento de los sistemas queda pendiente.'));
+  if (body.length === systemsStart) body.push(para('No hay información registrada del sistema eléctrico: la verificación de capacidad queda pendiente.'));
 
   // 9. Mediciones puntuales
   if (present.mediciones) {
@@ -661,6 +607,42 @@ export function buildAuditDocument(m: AuditModel, figures: readonly ReportFigure
         shown.add(p);
         body.push(...numberedPhoto(p, 320));
       }
+    }
+
+    // Verificación del RETILAP: lo medido en campo frente a lo exigido para cada uso
+    if (m.lighting.length) {
+      const medidos = m.lighting.filter((l) => l.measuredLux !== null);
+      body.push(
+        heading(sub('diagnostico', 'Verificación de la iluminación frente al RETILAP'), 2),
+        para(
+          medidos.length
+            ? `Se verificaron ${medidos.length} de ${m.lighting.length} espacios con luxometría: la iluminancia media medida se contrasta con la exigida por el RETILAP (Res. MME 40286 de 2026, libro 3) para cada uso, y la densidad de potencia instalada con el valor límite de eficiencia energética (VEEI).`
+            : `Ninguno de los ${m.lighting.length} espacios registrados tiene medición de iluminancia: sin luxometría no es posible verificar el cumplimiento del RETILAP (Res. MME 40286 de 2026, libro 3) ni calcular el VEEI.`,
+        ),
+        ...table(
+          'Iluminancia medida frente a la exigida por el RETILAP, y eficiencia de la instalación.',
+          dataTable(
+            [
+              { header: 'Espacio', width: 0.3 },
+              { header: 'Exigida (lx)', width: 0.12, align: 'right' },
+              { header: 'Medida (lx)', width: 0.12, align: 'right' },
+              { header: 'Estado', width: 0.16 },
+              { header: 'W/m²', width: 0.1, align: 'right' },
+              { header: 'VEEI', width: 0.1, align: 'right' },
+              { header: 'Límite', width: 0.1, align: 'right' },
+            ],
+            m.lighting.map((l) => [
+              l.area.name,
+              formatNumber(l.requiredLux, 0),
+              l.measuredLux === null ? '—' : formatNumber(l.measuredLux, 0),
+              l.status ? LIGHTING_TEXT[l.status] : 'Sin medición',
+              l.lpd === null ? '—' : formatNumber(l.lpd, 1),
+              l.veei === null ? '—' : formatNumber(l.veei, 1),
+              formatNumber(l.veeiLimit, 1),
+            ]),
+          ),
+        ),
+      );
     }
   }
 
@@ -791,15 +773,12 @@ function recommend(m: AuditModel): string[] {
   if (f && f.pf < 0.9) out.push('Instalar un banco de condensadores para llevar el factor de potencia por encima de 0,95 y eliminar el cobro de reactiva.');
   if (m.capacity.checks.some((c) => c.level === 'critica')) out.push('Reducir la demanda en las horas pico o ampliar la capacidad de los elementos con carga crítica antes de conectar cargas nuevas.');
   if (m.capacity.imbalance.some((r) => r.level !== 'normal')) out.push('Redistribuir las cargas monofásicas entre fases en los tableros con desbalance.');
-  if (m.cooling.some((c) => c.status === 'subdimensionado')) out.push('Completar la capacidad de climatización en los espacios con carga insuficiente, con equipos inverter de alta eficiencia.');
-  if (m.cooling.some((c) => c.status === 'sobredimensionado')) out.push('Al reponer los aires sobredimensionados, elegir la capacidad comercial que cubre la carga calculada.');
-  if (m.lighting.some((l) => l.status === 'insuficiente' || l.veeiOk === false)) out.push('Cambiar la iluminación fluorescente por LED con la distribución del método de los lúmenes: más iluminancia con menos potencia.');
   if (m.daily?.peak && m.daily.baseLoadKw / m.daily.peak.kw > 0.25) out.push('Apagar los equipos que quedan encendidos fuera del horario (programadores o control por horario).');
   if (m.deviation !== null && Math.abs(m.deviation) > 0.1) out.push('Completar el censo de carga para que el balance explique el consumo facturado.');
   return out;
 }
 
-const COOLING_TEXT = { adecuado: 'Adecuada', subdimensionado: 'Insuficiente', sobredimensionado: 'Sobredimensionada', 'sin-aire': 'Sin aire' } as const;
+const LIGHTING_TEXT = { adecuada: 'Adecuada', insuficiente: 'Insuficiente', excesiva: 'Excesiva' } as const;
 const LOADING_TEXT = { normal: 'Normal', alta: 'Alta', critica: 'Crítica' } as const;
 const IMBALANCE_TEXT = { normal: 'Normal', alto: 'Alto', critico: 'Crítico' } as const;
 const BASIS_SHORT = { analizador: 'Analizador', factura: 'Factura', medido: 'Medido', instalado: 'Estimado' } as const;

@@ -35,7 +35,7 @@ describe('avance de la auditoría', () => {
     expect(campo.total).toBe(7);
     expect(campo.ratio).toBeCloseTo(5 / 7, 10);
     expect(campo.steps.find((s) => s.id === 'electrico')?.done).toBe(false);
-    expect(analisis.done).toBe(3);
+    expect(analisis.done).toBe(2);
     expect(currentStage(avance)?.id).toBe('campo');
   });
 
@@ -52,14 +52,10 @@ describe('avance de la auditoría', () => {
     expect(computeProgress(vacio)[2].total).toBe(5);
   });
 
-  it('el reporte a la UPME es un paso de los informes solo para entidades públicas y cuenta con un ciclo registrado', () => {
+  it('los informes son un solo paso: el reporte a la UPME ya no forma parte de la aplicación', () => {
     const informes = (extra: Partial<ProjectCounts>) => computeProgress({ ...vacio, ...extra })[3];
-    expect(informes({}).steps.map((s) => s.id)).toEqual(['informes', 'reporte-upme']);
-    expect(informes({ upmeDone: true }).steps.find((s) => s.id === 'reporte-upme')?.done).toBe(true);
-    // Una entidad privada no reporta por el art. 237: el paso ni se cuenta
-    const privada = informes({ upmeApplies: false, reports: 1 });
-    expect(privada.steps.map((s) => s.id)).toEqual(['informes']);
-    expect(privada.ratio).toBe(1);
+    expect(informes({}).steps.map((s) => s.id)).toEqual(['informes']);
+    expect(informes({ reports: 1 }).ratio).toBe(1);
   });
 
   it('la facturación cuenta cuando hay al menos un año de facturas', () => {
